@@ -1,5 +1,6 @@
 import DiabetesAssessment from "./DiabetesAssessment";
 import MyProfile from "./MyProfile";
+import MeasurementsLog from "./MeasurementsLog";
 import Auth from "./Auth";
 import { supabase } from "./supabaseClient";
 
@@ -378,6 +379,13 @@ function App() {
           </a>
 
           <a
+            href="#measurements"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            Measurements
+          </a>
+
+          <a
             href="#profile"
             onClick={() => setMobileMenuOpen(false)}
           >
@@ -561,6 +569,9 @@ function App() {
           userId={session.user.id}
           email={session.user.email}
         />
+
+        {/* YOUR MEASUREMENT HISTORY (stored in Supabase) */}
+        <MeasurementsLog userId={session.user.id} />
 
         <section
           className="profile-section section-frame"
