@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { supabase } from "./supabaseClient";
+
 import {
   Activity,
   AlertCircle,
@@ -14,9 +16,35 @@ import {
   FlaskConical,
   TrendingUp,
   Info,
+  Database,
 } from "lucide-react";
 
-function DiabetesAssessment({ apiBase }) {
+function calculateAge(dateOfBirth) {
+  if (!dateOfBirth) return null;
+
+  const birth = new Date(dateOfBirth);
+  if (Number.isNaN(birth.getTime())) return null;
+
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const hadBirthday =
+    today.getMonth() > birth.getMonth() ||
+    (today.getMonth() === birth.getMonth() &&
+      today.getDate() >= birth.getDate());
+
+  if (!hadBirthday) age -= 1;
+
+  return age;
+}
+
+function shortDate(value) {
+  return new Date(value).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+  });
+}
+
+function DiabetesAssessment({ apiBase, userId }) {
   const initialForm = {
     age: "",
     gender: "",
@@ -30,6 +58,115 @@ function DiabetesAssessment({ apiBase }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [prefilling, setPrefilling] = useState(false);
+  const [prefillMessage, setPrefillMessage] = useState("");
+
+  // Fill the form from the signed-in user's saved profile and latest readings.
+  async function handleUseMyData() {
+    if (!userId) return;
+
+    setPrefilling(true);
+    setPrefillMessage("");
+    setError("");
+
+    const [profileResult, measurementsResult] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select("date_of_birth, gender")
+        .eq("id", userId)
+        .maybeSingle(),
+      supabase
+        .from("measurements")
+        .select(
+          "measured_at, bmi, systolic_bp, diastolic_bp, total_cholesterol_mg_dl"
+        )
+        .eq("user_id", userId)
+        .order("measured_at", { ascending: false })
+        .limit(100),
+    ]);
+
+    setPrefilling(false);
+
+    if (profileResult.error || measurementsResult.error) {
+      console.error(
+        "Prefill failed:",
+        profileResult.error || measurementsResult.error
+      );
+      setPrefillMessage("Could not load your saved data. Please try again.");
+      return;
+    }
+
+    const profile = profileResult.data;
+    const rows = measurementsResult.data || [];
+
+    const next = {};
+    const filled = [];
+    const missing = [];
+
+    const age = calculateAge(profile?.date_of_birth);
+
+    if (age !== null && age >= 18) {
+      next.age = String(age);
+      filled.push("age");
+    } else if (age !== null) {
+      setPrefillMessage(
+        "This assessment is for adults aged 18 and over, so your profile age was not used."
+      );
+      return;
+    } else {
+      missing.push("age (add your date of birth in My profile)");
+    }
+
+    if (profile?.gender === "male") {
+      next.gender = "1";
+      filled.push("sex");
+    } else if (profile?.gender === "female") {
+      next.gender = "2";
+      filled.push("sex");
+    } else {
+      missing.push("sex (the model uses male or female)");
+    }
+
+    const bmiRow = rows.find((row) => row.bmi !== null);
+    const bpRow = rows.find(
+      (row) => row.systolic_bp !== null && row.diastolic_bp !== null
+    );
+    const cholesterolRow = rows.find(
+      (row) => row.total_cholesterol_mg_dl !== null
+    );
+
+    if (bmiRow) {
+      next.bmi = String(Number(bmiRow.bmi));
+      filled.push(`BMI (${shortDate(bmiRow.measured_at)})`);
+    } else {
+      missing.push("BMI");
+    }
+
+    if (bpRow) {
+      next.systolic_bp = String(Number(bpRow.systolic_bp));
+      next.diastolic_bp = String(Number(bpRow.diastolic_bp));
+      filled.push(`blood pressure (${shortDate(bpRow.measured_at)})`);
+    } else {
+      missing.push("blood pressure");
+    }
+
+    if (cholesterolRow) {
+      next.cholesterol = String(Number(cholesterolRow.total_cholesterol_mg_dl));
+      filled.push(`cholesterol (${shortDate(cholesterolRow.measured_at)})`);
+    } else {
+      missing.push("total cholesterol");
+    }
+
+    setFormData((previous) => ({ ...previous, ...next }));
+    setResult(null);
+
+    setPrefillMessage(
+      (filled.length > 0 ? `Filled from your saved data: ${filled.join(", ")}.` : "Nothing to fill yet.") +
+        (missing.length > 0
+          ? ` Still needed: ${missing.join(", ")}. Add these in My profile or the measurement log, or type them below.`
+          : "")
+    );
+  }
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -91,6 +228,7 @@ function DiabetesAssessment({ apiBase }) {
 
   function handleReset() {
     setFormData(initialForm);
+    setPrefillMessage("");
     setResult(null);
     setError("");
   }
@@ -172,6 +310,35 @@ function DiabetesAssessment({ apiBase }) {
               <p>Enter your measurements in the fields below.</p>
             </div>
           </div>
+
+          {userId && (
+            <div className="assessment-prefill">
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={handleUseMyData}
+                disabled={prefilling || loading}
+              >
+                {prefilling ? (
+                  <>
+                    <Loader2 className="spin" size={16} />
+                    Loading...
+                  </>
+                ) : (
+                  <>
+                    <Database size={16} />
+                    Use my saved data
+                  </>
+                )}
+              </button>
+
+              {prefillMessage && (
+                <p className="state-message" role="status">
+                  {prefillMessage}
+                </p>
+              )}
+            </div>
+          )}
 
           <form onSubmit={handleSubmit}>
             <div className="assessment-fields">
