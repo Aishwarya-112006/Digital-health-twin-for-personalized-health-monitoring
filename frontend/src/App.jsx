@@ -1,4 +1,5 @@
 import DiabetesAssessment from "./DiabetesAssessment";
+import MyProfile from "./MyProfile";
 import Auth from "./Auth";
 import { supabase } from "./supabaseClient";
 
@@ -370,6 +371,13 @@ function App() {
           </a>
 
           <a
+            href="#my-profile"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            My profile
+          </a>
+
+          <a
             href="#profile"
             onClick={() => setMobileMenuOpen(false)}
           >
@@ -547,6 +555,12 @@ function App() {
             </article>
           </div>
         </section>
+
+        {/* YOUR OWN PROFILE (stored in Supabase) */}
+        <MyProfile
+          userId={session.user.id}
+          email={session.user.email}
+        />
 
         <section
           className="profile-section section-frame"
