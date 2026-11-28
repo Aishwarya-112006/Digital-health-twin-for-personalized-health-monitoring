@@ -46,7 +46,13 @@ function Auth({ onLogin }) {
         }
       }
     } catch (error) {
-      setMessage(error.message || "Something went wrong. Please try again.");
+      const raw = error?.message || "";
+
+      setMessage(
+        raw.toLowerCase().includes("failed to fetch")
+          ? "Can't reach the server right now. Please check your connection and try again in a moment."
+          : raw || "Something went wrong. Please try again."
+      );
       setMessageType("error");
     } finally {
       setLoading(false);
