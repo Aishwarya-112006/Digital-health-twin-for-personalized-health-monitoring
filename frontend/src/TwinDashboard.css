@@ -1,0 +1,167 @@
+.twin-updated {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 20px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.twin-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+}
+
+.twin-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.twin-card:hover {
+  transform: translateY(-2px);
+}
+
+.twin-card.active {
+  border-color: #b07aa1;
+  box-shadow: 0 0 0 1px #b07aa1;
+}
+
+.twin-card-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.twin-card-value {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+.twin-card-value small {
+  color: var(--muted);
+  font-family: "DM Sans", sans-serif;
+  font-size: 13px;
+}
+
+.twin-card-change,
+.twin-card-date,
+.twin-card-empty {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.twin-card-date.stale {
+  color: #d9a441;
+}
+
+.twin-chart-card {
+  margin-top: 24px;
+  padding: 20px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.twin-chart-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.twin-chart-header h3 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.twin-ranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.twin-ranges button {
+  padding: 6px 12px;
+  color: var(--muted);
+  font-size: 13px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.twin-ranges button.active {
+  color: inherit;
+  border-color: #b07aa1;
+  background: rgba(176, 122, 161, 0.18);
+}
+
+.twin-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: inherit;
+}
+
+.twin-grid {
+  stroke: currentColor;
+  stroke-opacity: 0.12;
+}
+
+.twin-axis {
+  fill: currentColor;
+  fill-opacity: 0.65;
+  font-size: 11px;
+}
+
+.twin-line {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.twin-legend {
+  display: flex;
+  gap: 16px;
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+.twin-legend .systolic {
+  color: #b07aa1;
+}
+
+.twin-legend .diastolic {
+  color: #5f9f86;
+}
+
+.twin-chart-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .twin-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .twin-card-value {
+    font-size: 24px;
+  }
+}

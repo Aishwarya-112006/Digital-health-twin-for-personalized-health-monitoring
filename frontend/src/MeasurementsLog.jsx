@@ -104,7 +104,7 @@ function validate(form) {
   return "";
 }
 
-function MeasurementsLog({ userId }) {
+function MeasurementsLog({ userId, onChange }) {
   const [form, setForm] = useState(emptyForm);
   const [entries, setEntries] = useState([]);
   const [heightCm, setHeightCm] = useState(null);
@@ -227,6 +227,7 @@ function MeasurementsLog({ userId }) {
     );
 
     setForm(emptyForm());
+    if (onChange) onChange();
     setNotice(
       bmiCalculated
         ? "Measurement saved. BMI was calculated from your profile height."
@@ -257,6 +258,7 @@ function MeasurementsLog({ userId }) {
     }
 
     setEntries((previous) => previous.filter((entry) => entry.id !== id));
+    if (onChange) onChange();
   }
 
   return (

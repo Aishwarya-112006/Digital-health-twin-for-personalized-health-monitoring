@@ -1,6 +1,7 @@
 import DiabetesAssessment from "./DiabetesAssessment";
 import MyProfile from "./MyProfile";
 import MeasurementsLog from "./MeasurementsLog";
+import TwinDashboard from "./TwinDashboard";
 import Auth from "./Auth";
 import { supabase } from "./supabaseClient";
 
@@ -59,6 +60,7 @@ function App() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [measurementsVersion, setMeasurementsVersion] = useState(0);
 
   // Check and monitor the user's Supabase session
   useEffect(() => {
@@ -379,6 +381,13 @@ function App() {
           </a>
 
           <a
+            href="#my-twin"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            My twin
+          </a>
+
+          <a
             href="#measurements"
             onClick={() => setMobileMenuOpen(false)}
           >
@@ -570,8 +579,17 @@ function App() {
           email={session.user.email}
         />
 
+        {/* YOUR HEALTH OVERVIEW (latest values and trends) */}
+        <TwinDashboard
+          userId={session.user.id}
+          refreshKey={measurementsVersion}
+        />
+
         {/* YOUR MEASUREMENT HISTORY (stored in Supabase) */}
-        <MeasurementsLog userId={session.user.id} />
+        <MeasurementsLog
+          userId={session.user.id}
+          onChange={() => setMeasurementsVersion((version) => version + 1)}
+        />
 
         <section
           className="profile-section section-frame"
