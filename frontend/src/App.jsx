@@ -2,6 +2,7 @@ import DiabetesAssessment from "./DiabetesAssessment";
 import MyProfile from "./MyProfile";
 import MeasurementsLog from "./MeasurementsLog";
 import TwinDashboard from "./TwinDashboard";
+import HealthChecks from "./HealthChecks";
 import Auth from "./Auth";
 import { supabase } from "./supabaseClient";
 
@@ -388,6 +389,13 @@ function App() {
           </a>
 
           <a
+            href="#my-checks"
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            Health checks
+          </a>
+
+          <a
             href="#measurements"
             onClick={() => setMobileMenuOpen(false)}
           >
@@ -581,6 +589,12 @@ function App() {
 
         {/* YOUR HEALTH OVERVIEW (latest values and trends) */}
         <TwinDashboard
+          userId={session.user.id}
+          refreshKey={measurementsVersion}
+        />
+
+        {/* YOUR HEALTH CHECKS (rule-based reference ranges) */}
+        <HealthChecks
           userId={session.user.id}
           refreshKey={measurementsVersion}
         />
