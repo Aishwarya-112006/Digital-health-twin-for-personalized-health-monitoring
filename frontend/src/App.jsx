@@ -762,7 +762,7 @@ function App() {
         </section>
 
         {/* PERSONAL HEALTH ASSESSMENT */}
-        <DiabetesAssessment apiBase={API_BASE} />
+        <DiabetesAssessment apiBase={API_BASE} userId={session.user.id} />
 
         <section
           className="insights-section section-frame"
