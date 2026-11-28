@@ -1,8 +1,14 @@
+import logging
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from backend.app.services.diabetes_service import predict_diabetes
+from backend.app.services.diabetes_service import (
+    ModelUnavailableError,
+    predict_diabetes,
+)
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
@@ -17,26 +23,28 @@ class DiabetesInput(BaseModel):
 
 @router.post("/predict/diabetes")
 def diabetes_prediction(data: DiabetesInput):
+    health_data = {
+        "RIDAGEYR": data.age,
+        "RIAGENDR": data.gender,
+        "BMXBMI": data.bmi,
+        "BPXOSY1": data.systolic_bp,
+        "BPXODI1": data.diastolic_bp,
+        "LBXTC": data.cholesterol,
+    }
 
     try:
-        health_data = {
-            "RIDAGEYR": data.age,
-            "RIAGENDR": data.gender,
-            "BMXBMI": data.bmi,
-            "BPXOSY1": data.systolic_bp,
-            "BPXODI1": data.diastolic_bp,
-            "LBXTC": data.cholesterol,
-        }
-
         result = predict_diabetes(health_data)
-
-        return {
-            "status": "success",
-            "data": result,
-        }
-
-    except Exception as error:
+    except ModelUnavailableError:
+        logger.exception("Diabetes model unavailable")
+        raise HTTPException(
+            status_code=503,
+            detail="The prediction model is temporarily unavailable.",
+        )
+    except Exception:
+        logger.exception("Diabetes prediction failed")
         raise HTTPException(
             status_code=500,
-            detail=f"Prediction failed: {str(error)}",
+            detail="Prediction failed. Please try again later.",
         )
+
+    return {"status": "success", "data": result}

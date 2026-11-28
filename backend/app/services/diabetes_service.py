@@ -1,4 +1,5 @@
 import json
+from functools import lru_cache
 from pathlib import Path
 
 import joblib
@@ -13,18 +14,30 @@ MODEL_PATH = PROJECT_ROOT / "ml" / "diabetes" / "diabetes_model.pkl"
 CONFIG_PATH = PROJECT_ROOT / "ml" / "diabetes" / "model_config.json"
 
 
-# Load the trained model.
-if not MODEL_PATH.exists():
-    raise FileNotFoundError(f"Model file not found: {MODEL_PATH}")
-
-model = joblib.load(MODEL_PATH)
+class ModelUnavailableError(RuntimeError):
+    """Raised when the trained model or its config cannot be loaded."""
 
 
-# Load the decision threshold.
-with open(CONFIG_PATH, "r", encoding="utf-8") as file:
-    config = json.load(file)
+@lru_cache(maxsize=1)
+def get_model():
+    """Load the trained model once, on first use."""
+    if not MODEL_PATH.exists():
+        raise ModelUnavailableError(f"Model file not found: {MODEL_PATH}")
 
-THRESHOLD = float(config["threshold"])
+    try:
+        return joblib.load(MODEL_PATH)
+    except Exception as exc:
+        raise ModelUnavailableError("Model file could not be loaded.") from exc
+
+
+@lru_cache(maxsize=1)
+def get_threshold():
+    """Load the decision threshold once, on first use."""
+    if not CONFIG_PATH.exists():
+        raise ModelUnavailableError(f"Config file not found: {CONFIG_PATH}")
+
+    with open(CONFIG_PATH, "r", encoding="utf-8") as file:
+        return float(json.load(file)["threshold"])
 
 
 # Features must follow the same order and names used during training.
@@ -183,6 +196,10 @@ def predict_diabetes(health_data: dict):
     the self-reported diabetes patterns learned from NHANES.
     """
 
+    # Load the model and threshold (cached after the first call).
+    model = get_model()
+    threshold = get_threshold()
+
     input_data = pd.DataFrame(
         [[health_data[feature] for feature in FEATURES]],
         columns=FEATURES,
@@ -192,7 +209,7 @@ def predict_diabetes(health_data: dict):
     probability = float(model.predict_proba(input_data)[0][1])
 
     # Apply the threshold selected during validation.
-    prediction = int(probability >= THRESHOLD)
+    prediction = int(probability >= threshold)
 
     # Generate plain-language health insights.
     health_insights = generate_health_insights(health_data)
@@ -200,7 +217,7 @@ def predict_diabetes(health_data: dict):
     return {
         "prediction": prediction,
         "model_score": round(probability, 4),
-        "threshold": THRESHOLD,
+        "threshold": threshold,
         "message": (
             "The model identified a positive pattern."
             if prediction == 1
