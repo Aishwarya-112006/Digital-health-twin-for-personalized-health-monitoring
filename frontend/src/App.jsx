@@ -5,6 +5,8 @@ import TwinDashboard from "./TwinDashboard";
 import HealthChecks from "./HealthChecks";
 import AssessmentHistory from "./AssessmentHistory";
 import DataExport from "./DataExport";
+import PrivacyControls from "./PrivacyControls";
+import ConsentGate from "./ConsentGate";
 import Auth from "./Auth";
 import { supabase } from "./supabaseClient";
 
@@ -65,6 +67,7 @@ function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [measurementsVersion, setMeasurementsVersion] = useState(0);
   const [assessmentVersion, setAssessmentVersion] = useState(0);
+  const [dataVersion, setDataVersion] = useState(0);
 
   // Check and monitor the user's Supabase session
   useEffect(() => {
@@ -342,6 +345,7 @@ function App() {
 
   // DASHBOARD PAGE
   return (
+    <ConsentGate userId={session.user.id} onLogout={handleLogout}>
     <div className="app-shell">
       <header className="topbar">
         <a
@@ -586,6 +590,7 @@ function App() {
 
         {/* YOUR OWN PROFILE (stored in Supabase) */}
         <MyProfile
+          key={dataVersion}
           userId={session.user.id}
           email={session.user.email}
         />
@@ -604,6 +609,7 @@ function App() {
 
         {/* YOUR MEASUREMENT HISTORY (stored in Supabase) */}
         <MeasurementsLog
+          key={dataVersion}
           userId={session.user.id}
           onChange={() => setMeasurementsVersion((version) => version + 1)}
         />
@@ -780,6 +786,16 @@ function App() {
         {/* DOWNLOAD YOUR DATA (CSV export) */}
         <DataExport userId={session.user.id} />
 
+        {/* PRIVACY: consent record and data deletion */}
+        <PrivacyControls
+          userId={session.user.id}
+          onDeleted={() => {
+            setMeasurementsVersion((version) => version + 1);
+            setAssessmentVersion((version) => version + 1);
+            setDataVersion((version) => version + 1);
+          }}
+        />
+
         <section
           className="insights-section section-frame"
           id="insights"
@@ -872,6 +888,7 @@ function App() {
         </p>
       </footer>
     </div>
+    </ConsentGate>
   );
 }
 
