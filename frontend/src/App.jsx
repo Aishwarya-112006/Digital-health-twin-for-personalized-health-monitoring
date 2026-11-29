@@ -6,6 +6,7 @@ import HealthChecks from "./HealthChecks";
 import AssessmentHistory from "./AssessmentHistory";
 import DataExport from "./DataExport";
 import PrivacyControls from "./PrivacyControls";
+import AdminOverview from "./AdminOverview";
 import ConsentGate from "./ConsentGate";
 import Auth from "./Auth";
 import { supabase } from "./supabaseClient";
@@ -795,6 +796,9 @@ function App() {
             setDataVersion((version) => version + 1);
           }}
         />
+
+        {/* ADMIN OVERVIEW (shown only to administrators) */}
+        <AdminOverview userId={session.user.id} apiBase={API_BASE} />
 
         <section
           className="insights-section section-frame"

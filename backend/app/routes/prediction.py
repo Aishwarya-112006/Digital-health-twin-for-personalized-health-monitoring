@@ -5,6 +5,8 @@ from pydantic import BaseModel, Field
 
 from backend.app.services.diabetes_service import (
     ModelUnavailableError,
+    get_model_info,
+    get_threshold,
     predict_diabetes,
 )
 
@@ -19,6 +21,25 @@ class DiabetesInput(BaseModel):
     systolic_bp: float = Field(..., ge=50, le=300)
     diastolic_bp: float = Field(..., ge=20, le=200)
     cholesterol: float = Field(..., ge=50, le=600)
+
+
+@router.get("/model/info")
+def model_info():
+    """Report which model is currently deployed (no personal data)."""
+    try:
+        info = get_model_info()
+        threshold = get_threshold()
+    except ModelUnavailableError:
+        logger.exception("Diabetes model unavailable")
+        raise HTTPException(
+            status_code=503,
+            detail="The prediction model is temporarily unavailable.",
+        )
+
+    return {
+        "status": "success",
+        "data": {**info, "threshold": threshold},
+    }
 
 
 @router.post("/predict/diabetes")
