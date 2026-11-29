@@ -1,3 +1,4 @@
+import hashlib
 import json
 from functools import lru_cache
 from pathlib import Path
@@ -31,13 +32,42 @@ def get_model():
 
 
 @lru_cache(maxsize=1)
-def get_threshold():
-    """Load the decision threshold once, on first use."""
+def get_config():
+    """Load the model configuration once, on first use."""
     if not CONFIG_PATH.exists():
         raise ModelUnavailableError(f"Config file not found: {CONFIG_PATH}")
 
     with open(CONFIG_PATH, "r", encoding="utf-8") as file:
-        return float(json.load(file)["threshold"])
+        return json.load(file)
+
+
+@lru_cache(maxsize=1)
+def get_threshold():
+    """Return the decision threshold selected during validation."""
+    return float(get_config()["threshold"])
+
+
+@lru_cache(maxsize=1)
+def get_model_info():
+    """
+    Identify the model that produced a result.
+
+    The version is a short fingerprint of the model file, so it changes
+    automatically whenever the model is retrained.
+    """
+    if not MODEL_PATH.exists():
+        raise ModelUnavailableError(f"Model file not found: {MODEL_PATH}")
+
+    digest = hashlib.sha256()
+
+    with open(MODEL_PATH, "rb") as file:
+        for chunk in iter(lambda: file.read(1024 * 1024), b""):
+            digest.update(chunk)
+
+    return {
+        "model_name": str(get_config().get("model", "diabetes_model")),
+        "model_version": f"sha256-{digest.hexdigest()[:8]}",
+    }
 
 
 # Features must follow the same order and names used during training.
@@ -199,6 +229,7 @@ def predict_diabetes(health_data: dict):
     # Load the model and threshold (cached after the first call).
     model = get_model()
     threshold = get_threshold()
+    model_info = get_model_info()
 
     input_data = pd.DataFrame(
         [[health_data[feature] for feature in FEATURES]],
@@ -218,6 +249,8 @@ def predict_diabetes(health_data: dict):
         "prediction": prediction,
         "model_score": round(probability, 4),
         "threshold": threshold,
+        "model_name": model_info["model_name"],
+        "model_version": model_info["model_version"],
         "message": (
             "The model identified a positive pattern."
             if prediction == 1

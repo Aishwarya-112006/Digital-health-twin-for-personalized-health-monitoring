@@ -3,6 +3,7 @@ import MyProfile from "./MyProfile";
 import MeasurementsLog from "./MeasurementsLog";
 import TwinDashboard from "./TwinDashboard";
 import HealthChecks from "./HealthChecks";
+import AssessmentHistory from "./AssessmentHistory";
 import Auth from "./Auth";
 import { supabase } from "./supabaseClient";
 
@@ -62,6 +63,7 @@ function App() {
   const [search, setSearch] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [measurementsVersion, setMeasurementsVersion] = useState(0);
+  const [assessmentVersion, setAssessmentVersion] = useState(0);
 
   // Check and monitor the user's Supabase session
   useEffect(() => {
@@ -762,7 +764,17 @@ function App() {
         </section>
 
         {/* PERSONAL HEALTH ASSESSMENT */}
-        <DiabetesAssessment apiBase={API_BASE} userId={session.user.id} />
+        <DiabetesAssessment
+          apiBase={API_BASE}
+          userId={session.user.id}
+          onSaved={() => setAssessmentVersion((version) => version + 1)}
+        />
+
+        {/* YOUR PAST ASSESSMENTS (stored in Supabase) */}
+        <AssessmentHistory
+          userId={session.user.id}
+          refreshKey={assessmentVersion}
+        />
 
         <section
           className="insights-section section-frame"
