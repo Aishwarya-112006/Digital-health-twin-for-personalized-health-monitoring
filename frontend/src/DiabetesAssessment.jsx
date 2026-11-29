@@ -44,7 +44,7 @@ function shortDate(value) {
   });
 }
 
-function DiabetesAssessment({ apiBase, userId }) {
+function DiabetesAssessment({ apiBase, userId, onSaved }) {
   const initialForm = {
     age: "",
     gender: "",
@@ -60,6 +60,7 @@ function DiabetesAssessment({ apiBase, userId }) {
   const [loading, setLoading] = useState(false);
   const [prefilling, setPrefilling] = useState(false);
   const [prefillMessage, setPrefillMessage] = useState("");
+  const [saveMessage, setSaveMessage] = useState("");
 
   // Fill the form from the signed-in user's saved profile and latest readings.
   async function handleUseMyData() {
@@ -182,7 +183,17 @@ function DiabetesAssessment({ apiBase, userId }) {
 
     setError("");
     setResult(null);
+    setSaveMessage("");
     setLoading(true);
+
+    const inputs = {
+      age: Number(formData.age),
+      gender: Number(formData.gender),
+      bmi: Number(formData.bmi),
+      systolic_bp: Number(formData.systolic_bp),
+      diastolic_bp: Number(formData.diastolic_bp),
+      cholesterol: Number(formData.cholesterol),
+    };
 
     try {
       const response = await fetch(
@@ -192,14 +203,7 @@ function DiabetesAssessment({ apiBase, userId }) {
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({
-            age: Number(formData.age),
-            gender: Number(formData.gender),
-            bmi: Number(formData.bmi),
-            systolic_bp: Number(formData.systolic_bp),
-            diastolic_bp: Number(formData.diastolic_bp),
-            cholesterol: Number(formData.cholesterol),
-          }),
+          body: JSON.stringify(inputs),
         }
       );
 
@@ -217,6 +221,9 @@ function DiabetesAssessment({ apiBase, userId }) {
 
       // The backend wraps the actual result inside responseData.data.
       setResult(responseData.data);
+
+      // Keep a record of this result in the user's history.
+      saveEstimate(inputs, responseData.data);
     } catch (err) {
       setError(
         err.message || "Something went wrong. Please try again."
@@ -226,9 +233,43 @@ function DiabetesAssessment({ apiBase, userId }) {
     }
   }
 
+  async function saveEstimate(inputs, data) {
+    if (!userId) return;
+
+    const { error: saveError } = await supabase
+      .from("risk_estimates")
+      .insert({
+        user_id: userId,
+        model_name: data.model_name || "unknown",
+        model_version: data.model_version || "unknown",
+        age: inputs.age,
+        gender: inputs.gender,
+        bmi: inputs.bmi,
+        systolic_bp: inputs.systolic_bp,
+        diastolic_bp: inputs.diastolic_bp,
+        total_cholesterol_mg_dl: inputs.cholesterol,
+        model_score: data.model_score,
+        threshold: data.threshold,
+        prediction: data.prediction,
+      });
+
+    if (saveError) {
+      console.error("Saving the assessment failed:", saveError);
+      setSaveMessage(
+        `This result could not be saved to your history: ${saveError.message}`
+      );
+      return;
+    }
+
+    setSaveMessage("This result was saved to your assessment history.");
+
+    if (onSaved) onSaved();
+  }
+
   function handleReset() {
     setFormData(initialForm);
     setPrefillMessage("");
+    setSaveMessage("");
     setResult(null);
     setError("");
   }
@@ -493,6 +534,12 @@ function DiabetesAssessment({ apiBase, userId }) {
               <AlertCircle size={19} />
               <p>{error}</p>
             </div>
+          )}
+
+          {saveMessage && (
+            <p className="state-message" role="status">
+              {saveMessage}
+            </p>
           )}
         </div>
 

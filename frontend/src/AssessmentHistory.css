@@ -1,0 +1,95 @@
+.history-trend {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.history-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.history-table {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.history-table th,
+.history-table td {
+  padding: 12px 14px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+
+.history-table th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.history-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.history-table td:first-child {
+  white-space: nowrap;
+}
+
+.history-inputs {
+  min-width: 220px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.history-table small {
+  color: var(--muted);
+}
+
+.history-chip {
+  display: inline-block;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #7fc2a5;
+  background: rgba(95, 159, 134, 0.18);
+  border-radius: 999px;
+}
+
+.history-chip.positive {
+  color: #e6bb63;
+  background: rgba(217, 164, 65, 0.18);
+}
+
+.history-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.history-delete:hover:not(:disabled) {
+  color: #e07a6a;
+  border-color: #e07a6a;
+}
+
+.history-disclaimer {
+  margin: 20px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
