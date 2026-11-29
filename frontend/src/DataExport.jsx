@@ -94,6 +94,47 @@ function DataExport({ userId }) {
     }
   }
 
+  // Build the one-page health summary as a PDF.
+  async function exportPdf() {
+    setBusy("pdf");
+    setMessage("");
+    setError("");
+
+    try {
+      const [profileResult, measurements, assessments] = await Promise.all([
+        supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
+        fetchAll("measurements", "user_id", "measured_at"),
+        supabase
+          .from("risk_estimates")
+          .select("*")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(5),
+      ]);
+
+      if (profileResult.error) throw profileResult.error;
+      if (assessments.error) throw assessments.error;
+
+      // Load the PDF library only when it is needed.
+      const { generateHealthReport } = await import("./pdfReport");
+
+      const doc = generateHealthReport({
+        profile: profileResult.data,
+        measurements,
+        assessments: assessments.data || [],
+      });
+
+      doc.save(`swasthyadrishti-health-summary-${today()}.pdf`);
+
+      setMessage("Downloaded your health summary.");
+    } catch (exportError) {
+      console.error("PDF export failed:", exportError);
+      setError(`Could not create your health summary: ${exportError.message}`);
+    } finally {
+      setBusy("");
+    }
+  }
+
   const exports = [
     {
       id: "measurements",
@@ -159,6 +200,33 @@ function DataExport({ userId }) {
             </button>
           </div>
         ))}
+
+        <div className="export-card">
+          <h3>Health summary</h3>
+          <p>
+            A printable PDF with your profile, latest readings, health
+            checks and recent assessments, ready to share with a doctor.
+          </p>
+
+          <button
+            type="button"
+            className="primary-button"
+            onClick={exportPdf}
+            disabled={busy !== ""}
+          >
+            {busy === "pdf" ? (
+              <>
+                <Loader2 className="spin" size={16} />
+                Preparing...
+              </>
+            ) : (
+              <>
+                <Download size={16} />
+                Download PDF
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {error && (
