@@ -4,6 +4,7 @@ import MeasurementsLog from "./MeasurementsLog";
 import TwinDashboard from "./TwinDashboard";
 import HealthChecks from "./HealthChecks";
 import AssessmentHistory from "./AssessmentHistory";
+import DataExport from "./DataExport";
 import Auth from "./Auth";
 import { supabase } from "./supabaseClient";
 
@@ -775,6 +776,9 @@ function App() {
           userId={session.user.id}
           refreshKey={assessmentVersion}
         />
+
+        {/* DOWNLOAD YOUR DATA (CSV export) */}
+        <DataExport userId={session.user.id} />
 
         <section
           className="insights-section section-frame"
