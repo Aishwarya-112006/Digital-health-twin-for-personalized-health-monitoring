@@ -9,16 +9,19 @@ app = FastAPI(
     version="1.0.0",
 )
 
-# Allow the local React frontend and every Vercel deployment of this project.
+# Allow the local React frontend, the production Vercel domain, and every
+# Vercel deployment of this project.
 # Vercel gives each deployment its own URL, for example
 #   https://frontend-<hash>-git-happens1.vercel.app
 # so those are matched with a pattern limited to this team's "git-happens1"
-# address, instead of listing each one by hand.
+# address, instead of listing each one by hand. The stable production
+# domain does not follow that pattern, so it is listed explicitly.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
         "http://127.0.0.1:5173",
+        "https://frontend-umber-five-16.vercel.app",
     ],
     allow_origin_regex=r"^https://frontend[a-z0-9-]*-git-happens1\.vercel\.app$",
     allow_credentials=True,
